@@ -71,10 +71,10 @@ def worker():
         update, chat, file_id = job
         if chat in ALLOWED:
             try:
-                text = transcribe(file_id) or "Не вдалося розпізнати мовлення."
+                text = transcribe(file_id) or "No speech detected."
             except Exception as error:
                 logging.warning("STT failed: %s", type(error).__name__)
-                text = "Не вдалося обробити голосове. Надішліть його ще раз."
+                text = "Could not process the voice message. Please send it again."
             while True:
                 try:
                     send(chat, text)
@@ -99,14 +99,14 @@ def accept(db, update):
         return
     voice = message.get("voice")
     if not voice:
-        send(user, "Надішліть або перешліть голосове до 5 хвилин і 20 МБ.")
+        send(user, "Send or forward a voice message up to 5 minutes and 20 MiB.")
     elif voice["duration"] > 300 or voice.get("file_size", 0) > MAX_BYTES:
-        send(user, "Ліміт голосового — 5 хвилин і 20 МБ.")
+        send(user, "Voice messages are limited to 5 minutes and 20 MiB.")
     else:
         with db:
             db.execute("INSERT OR IGNORE INTO jobs VALUES (?,?,?)",
                        (update["update_id"], user, voice["file_id"]))
-        send(user, "Голосове в черзі. Надішлю текст після розпізнавання.")
+        send(user, "Voice message queued. I will send the transcript when it is ready.")
 
 
 if __name__ == "__main__":

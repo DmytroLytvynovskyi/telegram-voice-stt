@@ -1,12 +1,12 @@
-# План розвитку
+# Roadmap
 
-- [x] Локальне розпізнавання через Whisper Turbo та FFmpeg.
-- [x] Приватні чати, черга SQLite, обмеження за Telegram ID.
-- [x] Перша транскрипція через Telegram на телефоні.
-- [ ] Перевірити чисте встановлення з ZIP та окремий автозапуск після перезавантаження.
-- [ ] Перевірити ізоляцію двох користувачів і відновлення черги після втрати інтернету.
-- [ ] Порівняти автоматичне визначення мови з явним вибором української, польської та англійської.
-- [ ] Оцінити якість на змішаних голосових і час обробки довгих записів.
-- [ ] Зменшити затримку та перевірити очищення тимчасових файлів після аварій.
+- [x] Run Whisper Turbo and FFmpeg locally.
+- [x] Restrict access to private chats and authorized Telegram IDs. Queue jobs in SQLite.
+- [x] Deliver the first transcript via Telegram on the phone.
+- [ ] Verify a clean ZIP installation and standalone startup after reboot.
+- [ ] Check isolation between two users and queue recovery after network loss.
+- [ ] Compare automatic detection with explicit Ukrainian, Polish and English settings.
+- [ ] Evaluate mixed-language recordings and long clips.
+- [ ] Reduce latency and verify temporary file cleanup after crashes.
 
-Саммарі, архів повідомлень і MCP відкладено.
+Summarization, message archiving and MCP are deferred.

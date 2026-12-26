@@ -1,66 +1,64 @@
 # Telegram Voice STT
 
-Приватний Telegram-бот для розпізнавання голосових на Android. Приймає звичайні й переслані голосові в приватному чаті, ставить їх у чергу та повертає текст відправнику. Розпізнавання виконує whisper.cpp на телефоні. Для роботи потрібен інтернет до Telegram.
+A Telegram bot that transcribes original and forwarded voice messages locally on Android using whisper.cpp and FFmpeg. It accepts one or two authorized users and replies only in the sender's private chat.
 
-## Використання
+## Usage
 
-1. Відкрийте свого бота й натисніть Start.
-2. Надішліть голосове до 5 хвилин і 20 МіБ.
-3. Дочекайтеся повідомлення про чергу та транскрипції. Довгі відповіді надходять частинами.
+Tap **Start** and send a voice message up to 5 minutes long and 20 MiB in size. The bot confirms that it queued the message and sends the transcript when ready. Long replies arrive in several parts.
 
-Доступ за числовими Telegram ID для одного або двох користувачів. Telegram зберігає оригінал і відповідь у чаті. На телефоні бот використовує тимчасові файли й SQLite для черги. Текст і аудіо не передаються зовнішнім сервісам розпізнавання.
+The phone needs internet access to Telegram. Recognition runs locally without an external AI service. Telegram retains the original message and reply in the chat.
 
-## Розгортання
+## Deployment
 
-Перевірене середовище — Samsung Galaxy S21 FE, Android 16, Homedroid 1.3.0, Alpine 3.25 ARM64, Python 3.14, whisper.cpp 1.9.6, FFmpeg 9.1. Потрібні комп’ютер із Python 3, OpenSSH, доступ до панелі Homedroid та близько 3 ГБ вільного місця на телефоні.
+The working prototype runs on a Samsung Galaxy S21 FE with Android 16, Homedroid 1.3.0, Alpine Linux 3.25 ARM64, Python 3.14, whisper.cpp 1.9.6 and FFmpeg 9.1. The standalone ZIP deployment still needs a clean installation test.
 
-### 1. Підготовка
+### 1. Prepare the phone and bot
 
-У [BotFather](https://t.me/BotFather) створіть бота командою `/newbot`. Збережіть токен приватно. Потрібен числовий ID кожного користувача, а не username. Для роботи через long polling використовуйте один екземпляр бота без webhook.
+Allow about 3 GB of free storage. Install Python 3 and OpenSSH on your computer. Create a bot with `/newbot` in [BotFather](https://t.me/BotFather). Keep its token private. Collect the numeric Telegram user ID of each authorized user. Run only one polling instance per token and disable any existing webhook.
 
-Запустіть Homedroid. У Settings → SSH public keys додайте публічний ключ ПК. Перевірте підключення, звіривши відбиток SSH-сервера. У прикладах замініть адресу на адресу телефона.
+Start Homedroid and add your computer's SSH public key under **Settings → SSH public keys**. Replace the example address with your phone's LAN address. Verify the SSH host fingerprint before accepting it.
 
 ```powershell
 $phone = '192.168.1.100'
 ssh -p 8022 "homedroid@$phone"
 ```
 
-### 2. Збірка й запуск
+### 2. Build and deploy
 
-У корені проєкту виконайте `python build.py`. У панелі Homedroid відкрийте **Deployments → New deployment → Upload an archive**. Заповніть поля й завантажте `dist/voice-bot.zip`.
+Run `python build.py` from the repository root. In Homedroid, open **Deployments → New deployment → Upload an archive**. Set these fields and upload `dist/voice-bot.zip`.
 
-| Поле | Значення |
+| Field | Value |
 |---|---|
 | Name | voice-bot |
-| Port | 19488 або інший вільний |
+| Port | 19488 or another unused port |
 | Runtime | Python |
 | Build command | `sh install.sh` |
 | Start command | `.venv/bin/python voice_bot.py` |
 
-Homedroid вимагає номер порту для розгортання. Бот використовує тільки вихідні HTTPS-запити. Під час першого розгортання Homedroid готує Alpine й Python. Скрипт встановлює пакети, завантажує мультимовну модель Large v3 Turbo (1,62 ГБ) і перевіряє SHA-256. Дочекайтеся `Voice bot waiting for configuration` у журналі.
+Homedroid requires a port number. The bot only makes outbound HTTPS requests. Homedroid prepares Alpine and Python. The build installs dependencies, downloads the multilingual Large v3 Turbo model (1.62 GB) and verifies its SHA-256 checksum. Wait for `Voice bot waiting for configuration` in the deployment log.
 
-### 3. Налаштування доступу
+### 3. Configure access
 
-У PowerShell із кореня проєкту запустіть команду. Введіть перший ID, за бажанням другий ID та токен у прихованому полі. Порожній другий ID дозволяє стартувати з одним користувачем.
+From the repository root in the same PowerShell session, run the setup script. Enter your numeric ID, an optional second ID and the bot token at the masked prompt.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\set-voice-bot.ps1 -Phone $phone
 ```
 
-Для додавання другого користувача пізніше
+If you skipped the second ID, add it later without re-entering the token.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\add-voice-user.ps1 -Phone $phone
 ```
 
-Скрипти використовують SSH на порту 8022 і каталог штатного Alpine в Homedroid 1.3.0. Конфігурація зберігається поза каталогом розгортання. Бот підхоплює другий ID під час чергового опитування. Після появи `Voice bot polling` надішліть коротке голосове.
+The scripts use SSH port 8022 and the standard Alpine directory in Homedroid 1.3.0. The bot reads the second ID on its next polling cycle. Once the log shows `Voice bot polling`, send a short voice message.
 
-## Оновлення
+## Updates
 
-Повторно виконайте `python build.py` і завантажте ZIP у вкладці Upload поточного розгортання. Для переходу з експериментального запуску спочатку зупиніть старий екземпляр. Збережіть каталог `/root/voice-bot` у штатному Alpine. Заміна токена потребує перезапуску.
+Run `python build.py` again and upload the new ZIP through the existing deployment's **Upload** tab. Keep `/root/voice-bot` intact. When migrating from the prototype, stop the previous polling process first. Restart the bot after replacing its token.
 
-[Архітектура та експлуатація](ARCHITECTURE.md) · [План розвитку](ROADMAP.md)
+[Architecture and troubleshooting](ARCHITECTURE.md) · [Roadmap](ROADMAP.md)
 
-## Джерела
+## References
 
-[Homedroid](https://github.com/sudiptacmd/homedroid/tree/v1.3.0) · [Telegram Bot API](https://core.telegram.org/bots/api) · [whisper.cpp](https://github.com/ggml-org/whisper.cpp) · [Моделі](https://huggingface.co/ggerganov/whisper.cpp/tree/main)
+[Homedroid](https://github.com/sudiptacmd/homedroid/tree/v1.3.0) · [Telegram Bot API](https://core.telegram.org/bots/api) · [whisper.cpp](https://github.com/ggml-org/whisper.cpp) · [Models](https://huggingface.co/ggerganov/whisper.cpp/tree/main)

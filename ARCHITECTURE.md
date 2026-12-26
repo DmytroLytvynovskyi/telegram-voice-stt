@@ -1,39 +1,39 @@
-# Архітектура та експлуатація
+# Architecture and operations
 
-Telegram → long polling → перевірка приватного чату й ID → SQLite → один фоновий обробник → FFmpeg → whisper.cpp → відповідь у чат відправника.
+Telegram → long polling → private chat and user ID checks → SQLite queue → single worker → FFmpeg → whisper.cpp → reply to the sender.
 
-## Дані
+## Data
 
-| Шлях у штатному Alpine | Призначення |
+| Path in Homedroid Alpine | Purpose |
 |---|---|
-| /root/voice-bot/config.json | Токен і список дозволених ID |
-| /root/voice-bot/second.id | Другий ID, якщо його додали окремо |
-| /root/voice-bot/queue.db | ID оновлення, чату та Telegram-файлу |
-| /root/stt/ggml-large-v3-turbo.bin | Локальна модель |
+| /root/voice-bot/config.json | Token and authorized user IDs |
+| /root/voice-bot/second.id | Optional second ID added later |
+| /root/voice-bot/queue.db | Update, chat and Telegram file IDs |
+| /root/stt/ggml-large-v3-turbo.bin | Local model |
 
-Каталог конфігурації має права 700, файли створюються з правами 600. Не додавайте конфігурацію, чергу чи голосові в Git. Адміністратор телефона має доступ до файлів під час обробки. Telegram-боти працюють у звичайних приватних чатах.
+The configuration directory uses mode 700 and new files use mode 600. Keep credentials, queue data and recordings out of Git. The phone administrator can access temporary files during processing. Telegram bots use regular private chats.
 
-Вхідні повідомлення приймаються лише коли ID відправника є в списку й збігається з ID приватного чату. Обробник повторно перевіряє ID перед обробкою. Один процес Whisper обмежує пікове споживання RAM. Під час обробки наступні голосові чекають у черзі.
+The bot accepts a message only if the sender is authorized and their ID matches the private chat ID. The worker checks the ID again before processing. A single Whisper process limits peak RAM use. Additional messages wait in the queue.
 
-FFmpeg перетворює аудіо на PCM 16 кГц, моно, 16 біт. Whisper використовує 4 потоки, автоматичне визначення мови й контекст 600 для записів до 11 секунд. Для довших записів використовується стандартний контекст. Автовизначення обирає основну мову для всього запису. Змішані фрази можуть розпізнаватися з помилками.
+FFmpeg converts audio to 16 kHz mono 16-bit PCM. Whisper uses four threads, automatic language detection and an audio context of 600 for clips up to 11 seconds. Longer clips use the default context. Detection selects one primary language for the entire recording. Mixed-language phrases may contain errors.
 
-## Відновлення
+## Recovery
 
-Homedroid перезапускає процес після збою. Увімкніть автозапуск Homedroid для відновлення після перезавантаження Android. Після розблокування телефона перевірте статус розгортання. Черга зберігається між запусками. Повторна доставка можлива, якщо процес перервався після надсилання відповіді й до видалення завдання. У разі аварійного завершення можуть залишитися тимчасові файли в /root/voice-bot/tmp*.
+Homedroid restarts failed processes. Enable Homedroid autostart for recovery after an Android reboot. Check deployment status after unlocking the phone. Jobs survive restarts. A crash between delivery and job deletion may cause duplicate replies. Abrupt termination can leave temporary files under `/root/voice-bot/tmp*`.
 
-| Симптом | Що перевірити |
+| Symptom | Check |
 |---|---|
-| Waiting for configuration | Чи існує config.json у штатному Alpine |
-| Polling failed | Інтернет, токен, відсутність webhook і другого екземпляра |
-| Бот мовчить | Числовий ID, приватний чат, чи надіслано саме голосове |
-| STT failed | Доступність моделі, FFmpeg, whisper-cli, вільна RAM і місце |
-| Довге очікування | Черга, навантаження CPU та тривалість запису |
+| Waiting for configuration | Confirm that config.json exists in the standard Alpine environment |
+| Polling failed | Check connectivity, token, webhook and competing instances |
+| No reply | Verify the numeric ID, private chat and voice message format |
+| STT failed | Check the model, FFmpeg, whisper-cli, available RAM and disk space |
+| Slow response | Check queue length, CPU load and recording duration |
 
-## Вимірювання
+## Measurements
 
-На Samsung Galaxy S21 FE англійський запис 11 с із заданою мовою розпізнано за 47 с із контекстом 600 та за 78 с зі стандартним. Пікова RAM становила близько 1,75 і 1,80 ГіБ відповідно. На першому реальному голосовому 5,8 с з автовизначенням обробка тривала близько двох хвилин. Це окремі вимірювання, а не гарантія швидкості.
+On a Samsung Galaxy S21 FE, an 11-second English clip took 47 seconds with context 600 and 78 seconds with the default context. Peak RAM was about 1.75 and 1.80 GiB respectively. The first 5.8-second Telegram voice message took nearly two minutes with automatic language detection. These are individual observations.
 
-Для повторного вимірювання скопіюйте stt_bench.py й тестове аудіо до Alpine. Скрипт виводить транскрипцію в термінал, тому використовуйте контрольний запис.
+Copy stt_bench.py and a sample recording to Alpine to repeat the measurement. The script prints the transcript to the terminal, so use a non-sensitive sample.
 
 ```sh
 python3 stt_bench.py sample.ogg uk /root/stt/ggml-large-v3-turbo.bin --audio-context 600
