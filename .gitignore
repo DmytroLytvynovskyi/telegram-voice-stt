@@ -7,6 +7,8 @@ second.id
 *.db*
 *.sqlite*
 *.log
+*.lock
+*.tmp
 *.wav
 *.ogg
 *.mp3

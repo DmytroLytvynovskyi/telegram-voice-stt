@@ -4,6 +4,8 @@ A Telegram bot that transcribes original and forwarded voice messages locally on
 
 ## Usage
 
+The bot sends status messages in Ukrainian when Telegram reports a Ukrainian interface for the sender. All other languages and missing language codes default to English. Whisper detects the spoken language independently.
+
 Tap **Start** and send a voice message up to 5 minutes long and 20 MiB in size. The bot confirms that it queued the message and sends the transcript when ready. Long replies arrive in several parts.
 
 The phone needs internet access to Telegram. Recognition runs locally without an external AI service. Telegram retains the original message and reply in the chat.
